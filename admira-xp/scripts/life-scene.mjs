@@ -421,6 +421,26 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
       }
       starbucksParts(fixture,fixture.parts,'');
     }
+    // Best: Hiperreal PBR customer seating area (replaces procedural sb-table-a / sb-table-b) and exterior facade.
+    if(assetQuality==='best'&&loadFurniture&&!snapshot.moving){
+      const mountBestZone=(id,onReady)=>{
+        const zone=group(world);zone.name='starbucks:'+id;zone.userData={layoutId:id,assetStatus:'loading'};
+        Promise.resolve().then(()=>loadFurniture({id,type:'custom'})).then(asset=>{
+          if(disposed||zone.parent!==world)return;
+          if(!asset){zone.userData.assetStatus='unregistered';return;}
+          zone.clear();zone.add(asset);bindSurfaces(asset,id);
+          zone.userData.assetStatus='ready';zone.userData.assetSource='Blender';
+          if(onReady)onReady(asset);
+        }).catch(()=>{if(!disposed&&zone.parent===world)zone.userData.assetStatus='fallback';});
+      };
+      mountBestZone('sb-sala',()=>{
+        for(const tid of ['sb-table-a','sb-table-b']){
+          const proc=world.getObjectByName('starbucks:'+tid);
+          if(proc)proc.visible=false;
+        }
+      });
+      mountBestZone('sb-fachada');
+    }
     // PixerIA pieces and catalog pieces the Starbucks fixtures do not draw (/inventario añadir <n>,
     // the water rack) use the shared catalog loader: Best places Hiperreal → Matrix → Best.
     for(const item of snapshot.layout)if(item.source==='PixerIA'||(assetQuality==='best'&&loadFurniture&&!snapshot.moving&&!built.has(item.id)))furniture(item);

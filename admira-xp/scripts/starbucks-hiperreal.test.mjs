@@ -63,3 +63,18 @@ test('Better in the Starbucks venue behaves as before: no added catalog items or
  assert.equal(model.scene.getObjectByName('furniture:sb-water-rack'),undefined,'water rack not drawn in Better');
  assert.deepEqual(asked.filter(id=>id!=='sb-mugs'),[],'only the photographed mug cabinet uses the loader, as before');model.dispose();
 });
+
+test('Best Starbucks scene mounts Hiperreal sala and fachada and hides procedural tables to prevent duplicates',async()=>{
+ const asked=[];const loadFurniture=async item=>{asked.push(item.id);const g=new T.Group();g.name='catalog:'+item.id;g.userData.assetQuality='best';g.add(new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial()));return g;};
+ const model=createLifeScene(snapshot(),{assetQuality:'best',canvasFactory:()=>null,loadFurniture});
+ await flush();await flush();
+ assert.ok(asked.includes('sb-sala'),'sb-sala requested in Best');
+ assert.ok(asked.includes('sb-fachada'),'sb-fachada requested in Best');
+ const sala=model.scene.getObjectByName('starbucks:sb-sala');
+ const fachada=model.scene.getObjectByName('starbucks:sb-fachada');
+ assert.ok(sala&&sala.userData.assetStatus==='ready','sb-sala mounted ready');
+ assert.ok(fachada&&fachada.userData.assetStatus==='ready','sb-fachada mounted ready');
+ assert.equal(model.scene.getObjectByName('starbucks:sb-table-a')?.visible,false,'procedural sb-table-a hidden once sb-sala loads');
+ assert.equal(model.scene.getObjectByName('starbucks:sb-table-b')?.visible,false,'procedural sb-table-b hidden once sb-sala loads');
+ model.dispose();
+});
