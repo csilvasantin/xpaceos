@@ -27,8 +27,13 @@ export async function cloneTwinFurniture(number,tier='best',clone=cloneFurniture
  for(const quality of chain){try{const root=await clone(number,quality);root.userData.assetQuality=quality;return root;}catch(error){failure=error;}}
  throw failure||Error('Modelo 3D no disponible');
 }
+async function cloneCustomGLB(url){
+ if(!cache.has(url))cache.set(url,(async()=>{const r=await fetch(url,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error('Modelo 3D no disponible');return(await new GLTFLoader().parseAsync(await r.arrayBuffer(),url)).scene;})().catch(e=>{cache.delete(url);throw e;}));
+ const root=(await cache.get(url)).clone(true);root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});root.userData.assetQuality='best';return root;
+}
 export async function loadFurniture(item,tier='best'){
  if(item.source==='PixerIA')return import('./pixeria-furniture.mjs?v=distribuir-3').then(m=>m.loadPixeriaFurniture(item));
+ if(item.id==='sb-mugs'&&tier==='best')return cloneCustomGLB(new URL('../previews/estanteria-starbucks/sb-mugs-best.glb?v=20261220-1',import.meta.url).href);
  registryPromise ||= fetch(new URL('../../inventario/registry.json',import.meta.url),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catálogo no disponible');return r.json();}).catch(e=>{registryPromise=null;throw e;});
  const registry=await registryPromise,number=registry.numbers[assetForInstance(item)];
  if(!number)return null;
