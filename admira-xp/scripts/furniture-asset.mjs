@@ -34,6 +34,7 @@ async function cloneCustomGLB(url){
 export async function loadFurniture(item,tier='best'){
  if(item.source==='PixerIA')return import('./pixeria-furniture.mjs?v=distribuir-3').then(m=>m.loadPixeriaFurniture(item));
  if(item.id==='sb-mugs'&&tier==='best')return cloneCustomGLB(new URL('../previews/estanteria-starbucks/sb-mugs-best.glb?v=20261220-4',import.meta.url).href);
+ if(item.id==='sb-pastry'&&tier==='best')return cloneCustomGLB(new URL('../previews/vitrina-starbucks/sb-pastry-best.glb?v=20261220-1',import.meta.url).href);
  registryPromise ||= fetch(new URL('../../inventario/registry.json',import.meta.url),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Catálogo no disponible');return r.json();}).catch(e=>{registryPromise=null;throw e;});
  const registry=await registryPromise,number=registry.numbers[assetForInstance(item)];
  if(!number)return null;
