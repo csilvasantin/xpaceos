@@ -126,7 +126,7 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
   function render(now=performance.now()){
     if(disposed)return;
     for(const key of Object.keys(current))current[key]+=(desired[key]-current[key])*.16;
-    frameCamera();model.animate(now);libraries.reconcile(model.world);
+    frameCamera();model.animate(now);if(model.starbucksFranjaActive){renderer.toneMappingExposure=model.starbucksExposure;renderer.setClearColor(model.starbucksBgHex);}libraries.reconcile(model.world);
     if(now-lastMedia>(canvas.dataset.screenPreviewIds?66:125)){model.refreshMedia(getPlayer(),getSurfacePreview(),getScreenPreview());canvas.dataset.screenPreviewIds=model.screenPreviewIds.join(',');lastMedia=now;}
     if(selected){if(!selected.parent){selected=null;halo.visible=false;}else{const item=selected.userData.item,p=item?new T.Vector3(item.col,0,item.row):selected.getWorldPosition(new T.Vector3());halo.position.set(p.x,.04,p.z);}}
     refreshPart();renderer.render(model.scene,camera);
@@ -208,5 +208,5 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
   const libraries=createLibraryRuntime({canvas,scene:model.scene,viewer:libraryViewer,isEditing:()=>!!editor});
   resize(canvas.clientWidth||1000,canvas.clientHeight||700);
   onCameraChange(cameraState());
-  return {invalidateShadows:()=>{renderer.shadowMap.needsUpdate=true;},frameObject,pick,screenAt,screenHighlight,clearClip,project,get clipping(){return !!clipBox;},setEditor,setEditorOverlay,setPartMode,selectPart,selectItem,resize,update,render,preset,rotate,zoomBy,setLighting,clearSelection,dispose,get bestPeopleCount(){return peopleStatus().ready;},get bestPeopleStatus(){return peopleStatus();},get blenderAssets(){return model.world.children.filter(o=>o.userData.assetStatus==='ready').length;},get blenderCounters(){return model.world.children.filter(o=>o.userData.type==='counter'&&o.userData.assetStatus==='ready').length;},get snapshot(){return model.snapshot;},get cameraState(){return cameraState();}};
+  return {invalidateShadows:()=>{renderer.shadowMap.needsUpdate=true;},frameObject,pick,screenAt,screenHighlight,clearClip,project,get clipping(){return !!clipBox;},setEditor,setEditorOverlay,setPartMode,selectPart,selectItem,resize,update,render,preset,rotate,zoomBy,setLighting,setStarbucksFranja:(mode,opts)=>model.setStarbucksFranja?.(mode,opts),getStarbucksFranjaState:()=>model.getStarbucksFranjaState?.()||null,clearSelection,dispose,get bestPeopleCount(){return peopleStatus().ready;},get bestPeopleStatus(){return peopleStatus();},get blenderAssets(){return model.world.children.filter(o=>o.userData.assetStatus==='ready').length;},get blenderCounters(){return model.world.children.filter(o=>o.userData.type==='counter'&&o.userData.assetStatus==='ready').length;},get snapshot(){return model.snapshot;},get cameraState(){return cameraState();}};
 }

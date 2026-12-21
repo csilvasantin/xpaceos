@@ -78,3 +78,43 @@ test('Best Starbucks scene mounts Hiperreal sala and fachada and hides procedura
  assert.equal(model.scene.getObjectByName('starbucks:sb-table-b')?.visible,false,'procedural sb-table-b hidden once sb-sala loads');
  model.dispose();
 });
+
+test('Best Starbucks scene syncs 8 screens and 3D lighting across Mañana, Tarde and Campaña without affecting Better',async()=>{
+ const makeEmissiveGroup=(name,emissiveHex,intensity,withMap)=>{
+  const g=new T.Group();g.name=name;
+  const mat=new T.MeshStandardMaterial({color:'#111111',emissive:emissiveHex,emissiveIntensity:intensity});
+  if(withMap)mat.emissiveMap=new T.Texture();
+  g.add(new T.Mesh(new T.BoxGeometry(1,1,1),mat));
+  return g;
+ };
+ const loadFurniture=async item=>{
+  const g=new T.Group();g.name='catalog:'+item.id;g.userData.assetQuality='hiperreal';
+  if(item.id==='sb-sala'){g.add(makeEmissiveGroup('SBX021-SAL-11','#ffaa33',2.6,false));}
+  else if(item.id==='sb-fachada'){
+   g.add(makeEmissiveGroup('SBX021-FAC-01','#ffffff',1.28,true));
+   g.add(makeEmissiveGroup('SBX021-FAC-02','#ffffff',1.18,true));
+   g.add(makeEmissiveGroup('SBX021-FAC-03','#ffffff',1.15,true));
+   g.add(makeEmissiveGroup('SBX021-FAC-04','#ffaa33',2.5,false));
+  }else{g.add(new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial()));}
+  return g;
+ };
+ const model=createLifeScene(snapshot(),{assetQuality:'best',canvasFactory:()=>null,loadFurniture});
+ await flush();await flush();
+ const m0=model.getStarbucksFranjaState();
+ assert.equal(m0.active,true);assert.equal(m0.franja,'manana');assert.equal(m0.syncedScreens,8);
+ assert.equal(m0.screens.wall.length,6);assert.equal(m0.screens.window,true);assert.equal(m0.screens.totem,true);
+ assert.ok(m0.pendantCount>=1);assert.ok(m0.signCount>=1);
+ model.setStarbucksFranja('campana');
+ model.animate(0);model.animate(100);
+ const mid=model.getStarbucksFranjaState();
+ assert.ok(mid.lighting.key<m0.lighting.key&&mid.lighting.key>0.8,'lighting interpolates smoothly rather than snapping');
+ assert.ok(mid.lighting.pendants>m0.lighting.pendants,'pendant glow increases smoothly toward Campaña');
+ assert.ok(mid.lighting.sign>m0.lighting.sign,'exterior sign glow increases smoothly toward Campaña');
+ model.setStarbucksFranja('campana',{instant:true});
+ const c1=model.getStarbucksFranjaState();
+ assert.equal(c1.franja,'campana');assert.ok(c1.lighting.pendants>=4.5);assert.ok(c1.lighting.sign>=1.8);
+ model.dispose();
+ const better=createLifeScene(snapshot(),{assetQuality:'better',canvasFactory:()=>null,loadFurniture});
+ assert.equal(better.getStarbucksFranjaState().active,false,'Better stays unaffected by Best franja controller');
+ better.dispose();
+});

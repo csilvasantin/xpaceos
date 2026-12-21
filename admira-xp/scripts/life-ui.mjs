@@ -80,7 +80,7 @@ function clearSceneToolbar(){sceneSlot()?.replaceChildren();}
 function parkSceneToolbar(toolbar){const slot=sceneSlot();if(slot&&toolbar)slot.replaceChildren(toolbar);}
 function pressGroup(buttons,button){for(const other of buttons){const on=other===button;other.setAttribute('aria-pressed',String(on));if(on)other.classList.add('is-active');else other.classList.remove('is-active');}}
 function close(reason=''){
-  delete window.XpaceSceneScreens;stopLanguage?.();stopLanguage=null;generation++;cancelAnimationFrame(frame);clearTimeout(pending);resizeObserver?.disconnect();resizeObserver=null;
+  delete window.XpaceSceneScreens;delete window.__starbucksBestFranja;stopLanguage?.();stopLanguage=null;generation++;cancelAnimationFrame(frame);clearTimeout(pending);resizeObserver?.disconnect();resizeObserver=null;
   removeAbort?.();removeAbort=null;
   closeLifeEditor();closeShelfPanel();for(const window of floatingWindows.splice(0))window.dispose();selectionWindow=null;for(const unregister of windowEntries.splice(0))unregister();viewer?.dispose();viewer=null;hud?.dispose();hud=null;clearSceneToolbar();dialog?.close();dialog?.remove();dialog=null;
   document.body.classList.remove('xtanco-life-open');lastFocus?.focus?.();announce(false,'',typeof reason==='string'?reason:'');
@@ -137,11 +137,33 @@ async function open(options={}){
   </div>`;
   const venue=globalThis.XpaceStarbucks?.active(),best=options.tier==='best';
   if(best&&!venue){dialog.setAttribute('aria-label','Best · gemelo 3D del Xtanco');dialog.querySelector('.visual-surface-badge').firstChild.textContent='03.- BEST · 32 BITS ';}
+  let franjaButtons=[];
+  const applyStarbucksFranja=(mode='manana',opts)=>{
+    const next=['manana','tarde','campana'].includes(mode)?mode:'manana';
+    if(dialog)dialog.dataset.franja=next;
+    if(franjaButtons.length){
+      const activeBtn=franjaButtons.find(b=>b.dataset.franja===next)||franjaButtons[0];
+      pressGroup(franjaButtons,activeBtn);
+    }
+    return viewer?.setStarbucksFranja?.(next,opts)??next;
+  };
   if(venue){dialog.setAttribute('aria-label',(best?'Best':'Better')+' · Starbucks Paseo de Gracia 103');
     dialog.dataset.venue='alsea-sbux-021';dialog.dataset.quality=best?'best':'better';
     dialog.querySelector('.life-eyebrow').textContent='BARCELONA · PASSEIG DE GRÀCIA 103';
     dialog.querySelector('.life-location h2').textContent='Starbucks · Alsea';
     dialog.querySelector('.visual-surface-badge').firstChild.textContent=best?'03.- BEST · 32 BITS ':'02.- BETTER · 16 BITS ';
+    if(best){
+      dialog.dataset.franja='manana';
+      const bar=document.createElement('div');
+      bar.className='life-starbucks-franja';
+      bar.setAttribute('role','group');
+      bar.setAttribute('aria-label','Franja 8 pantallas');
+      bar.innerHTML='<span class="life-franja-label">Franja</span><button type="button" data-franja="manana" aria-pressed="true" class="is-active">☀ Mañana</button><button type="button" data-franja="tarde" aria-pressed="false">◐ Tarde</button><button type="button" data-franja="campana" aria-pressed="false">✦ Campaña</button><span class="life-franja-sync">8/8 SYNC</span>';
+      dialog.querySelector('.life-stage').append(bar);
+      franjaButtons=[...bar.querySelectorAll('[data-franja]')];
+      for(const button of franjaButtons)button.onclick=event=>{event?.stopPropagation?.();applyStarbucksFranja(button.dataset.franja);};
+      window.__starbucksBestFranja={setFranja:(mode,opts)=>applyStarbucksFranja(mode,opts),getFranja:()=>dialog?.dataset.franja||'manana',getState:()=>viewer?.getStarbucksFranjaState?.()||null};
+    }
   }
   const cafe=!venue&&window.__xtancoVisualState?.()?.vertical==='cafeteria';
   if(cafe){dialog.setAttribute('aria-label','Better · Cafebrería');dialog.querySelector('.life-location h2').textContent='Cafebrería · café y libros';}
@@ -225,7 +247,8 @@ async function open(options={}){
       }});
       window.XpaceSceneScreens={screenAt:(x,y)=>viewer?.screenAt(x,y),screenHighlight:id=>viewer?.screenHighlight(id),previewScreen:(id,track)=>window.XpaceScreenMedia.preview(id,track),restoreScreen:id=>window.XpaceScreenMedia.restore(id)};
       if(best&&!venue&&!cafe&&sourceState?.vertical==='xtanco')void openShelfPanel(ticket,viewer);
-      if(dialog.dataset.light)viewer.setLighting(dialog.dataset.light);
+      if(venue&&best)viewer.setStarbucksFranja?.(dialog.dataset.franja||'manana',{instant:true});
+      else if(dialog.dataset.light)viewer.setLighting(dialog.dataset.light);
       resizeObserver=new ResizeObserver(()=>{if(viewer&&dialog){const rect=dialog.querySelector('.life-stage').getBoundingClientRect();viewer.resize(rect.width,rect.height);}});resizeObserver.observe(dialog.querySelector('.life-stage'));
       loading.hidden=true;announce();canvas.focus();let lastSnapshot=0,lastStatus=0,current=input;
       function tick(now){

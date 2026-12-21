@@ -7,6 +7,7 @@ import {buildCustomerNavigation} from './customer-navigation.mjs?v=actor-collisi
 import {createCustomerMotion} from './customer-motion.mjs?v=actor-collision-20261004-1';
 import {actorCollisionRadius,physicalColliders} from './physical-colliders.mjs?v=actor-collision-20261004-1';
 import {createLifeExterior} from './life-exterior.mjs?v=exterior-1';
+import {createStarbucksFranjaController,STARBUCKS_WALL_BOARD_MAP} from './starbucks-best-franja.mjs?v=franja-best-1';
 
 // Keep the live game's appearance and selection metadata while reusing the
 // existing numeric boundary checks. The legacy normalizer alone drops these.
@@ -433,13 +434,14 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
           if(onReady)onReady(asset);
         }).catch(()=>{if(!disposed&&zone.parent===world)zone.userData.assetStatus='fallback';});
       };
-      mountBestZone('sb-sala',()=>{
+      mountBestZone('sb-sala',asset=>{
         for(const tid of ['sb-table-a','sb-table-b']){
           const proc=world.getObjectByName('starbucks:'+tid);
           if(proc)proc.visible=false;
         }
+        starbucksFranja.bindSala(asset);
       });
-      mountBestZone('sb-fachada');
+      mountBestZone('sb-fachada',asset=>{starbucksFranja.bindFachada(asset);});
     }
     // PixerIA pieces and catalog pieces the Starbucks fixtures do not draw (/inventario añadir <n>,
     // the water rack) use the shared catalog loader: Best places Hiperreal → Matrix → Best.
@@ -738,8 +740,10 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
   sun.shadow.normalBias=.035;sun.shadow.bias=-.00015;sun.shadow.radius=3;scene.add(sun,sun.target);
   const fill=new T.DirectionalLight('#c5e1e9',.7);fill.position.set(-5,7,-2);scene.add(fill);
   const rim=new T.DirectionalLight('#ffe6ae',.8);rim.position.set(8,5,-5);scene.add(rim);
+  const starbucksFranja=createStarbucksFranjaController({THREE:T,scene,lights:{sun,hemisphere,fill,rim},groundMaterial,getExterior:()=>exterior,getDimensions:()=>({cols:snapshot.cols,rows:snapshot.rows}),canvasFactory});
   function setLighting(value='day'){
     if(disposed)return;lighting=['day','sunset','night'].includes(value)?value:'day';
+    if(starbucksFranja.active)return;
     const settings={day:{bg:'#dce4db',sky:'#ecf4ff',ground:'#87745a',hemi:2,sun:'#ffe6c2',power:3.15,fill:.72,rim:.7,glow:.62},sunset:{bg:'#d9c6b8',sky:'#f6ddcd',ground:'#815e5f',hemi:1.3,sun:'#ffb77a',power:3.1,fill:.45,rim:1.0,glow:1.0},night:{bg:'#182e39',sky:'#afcbdc',ground:'#304344',hemi:.8,sun:'#b4cffa',power:.55,fill:.3,rim:.48,glow:1.7}}[lighting];
     exterior?.setLighting(lighting);scene.background=exterior?.sky||new T.Color(settings.bg);groundMaterial.color.set(settings.bg);hemisphere.color.set(settings.sky);hemisphere.groundColor.set(settings.ground);hemisphere.intensity=settings.hemi;
     sun.color.set(settings.sun);sun.intensity=settings.power;fill.intensity=settings.fill;rim.intensity=settings.rim;palette.light.emissiveIntensity=settings.glow;palette.led.emissiveIntensity=lighting==='night'?1.6:.85;
@@ -756,7 +760,7 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
     if(poses!==poseSignature){customerNavigation=buildCustomerNavigation(snapshot,{allowOutside:true});navigationByRadius.clear();poseSignature=poses;}
     if(next!==signature){
       customerNavigation=buildCustomerNavigation(snapshot,{allowOutside:true});navigationByRadius.clear();
-      disconnectSurfaces();release(worldResources);world.traverse(o=>{if(o.isInstancedMesh)o.dispose();});world.clear();fixtureLights.length=0;doors.length=0;
+      disconnectSurfaces();starbucksFranja.resetBindings();release(worldResources);world.traverse(o=>{if(o.isInstancedMesh)o.dispose();});world.clear();fixtureLights.length=0;doors.length=0;
       if(snapshot.venue==='alsea-sbux-021')starbucksRoom();
       else {if(!inventory)architecture();for(const item of snapshot.layout)furniture(item);}
       signature=next;
@@ -765,7 +769,9 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
       if(key!==exteriorKey){exterior?.dispose();exterior=null;exteriorKey=key;if(key){exterior=createLifeExterior({cols:snapshot.cols,rows:snapshot.rows,wallHeight:snapshot.wallHeight,quality:assetQuality,canvasFactory});exterior.root.position.y=exteriorY;scene.add(exterior.root);}}
       sun.target.position.set(snapshot.cols/2,0,snapshot.rows/2);
       const extent=Math.max(snapshot.cols,snapshot.rows)*.82+3;Object.assign(sun.shadow.camera,{left:-extent,right:extent,top:extent,bottom:-extent,near:.1,far:70});sun.shadow.camera.updateProjectionMatrix();
-      setLighting(lighting);
+      const sbBest=snapshot.venue==='alsea-sbux-021'&&assetQuality==='best';
+      starbucksFranja.setActive(sbBest);
+      if(!sbBest)setLighting(lighting);
     }
     else {
       const items=new Map(snapshot.layout.map(item=>[String(item.id),item]));
@@ -779,6 +785,7 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
     if(disposed)return;
     const time=Number.isFinite(timeMs)?timeMs:0;
     lastAnimationTime=time;
+    starbucksFranja.step(time);
     exterior?.animate(time);
     for(const root of actorMap.values()){
       const {actor,body,head,legs,arms,seed,customerMotion}=root.userData;
@@ -828,18 +835,20 @@ export function createLifeScene(rawSnapshot,{canvasFactory=()=>document.createEl
   function refreshScreenMedia(drawScreens){
     scene.traverse(mesh=>{const id=mesh.userData?.surfaceId;if(!mesh.isMesh||!id||!mesh.userData.liveMedia)return;
       let value=screenMaterials.get(id);if(!value){const canvas=canvasFactory(),context=canvas?.getContext('2d');if(!context)return;canvas.width=id==='starbucks-ipad-01'?1024:512;canvas.height=768;const map=own(new T.CanvasTexture(canvas));map.colorSpace=T.SRGBColorSpace;map.minFilter=T.LinearFilter;value={context,map,material:basic({map,side:T.DoubleSide},sharedResources)};screenMaterials.set(id,value);}
+      if(starbucksFranja.active&&STARBUCKS_WALL_BOARD_MAP[id]&&!globalThis.XpaceScreenMedia?.previewed?.(id)){const painted=starbucksFranja.paintWallScreen(value.context,512,768,id);if(painted){mesh.userData.originalMaterial||=mesh.material;mesh.material=value.material;mesh.visible=true;if(painted==='painted')value.map.needsUpdate=true;return;}}
       const active=drawScreens?.(value.context,id==='starbucks-ipad-01'?1024:512,768,id);if(active){mesh.userData.originalMaterial||=mesh.material;mesh.material=value.material;mesh.visible=true;value.map.needsUpdate=true;}else{if(mesh.userData.originalMaterial)mesh.material=mesh.userData.originalMaterial;if(mesh.userData.previewOnly)mesh.visible=false;}
     });
   }
   function dispose(){
-    if(disposed)return;disposed=true;disconnectSurfaces();
+    if(disposed)return;disposed=true;starbucksFranja.dispose();disconnectSurfaces();
     for(const root of actorMap.values())removeActor(root);
     exterior?.dispose();exterior=null;
     scene.traverse(o=>{if(o.isInstancedMesh)o.dispose();});
     release(worldResources);release(sharedResources);sun.shadow.dispose();scene.clear();actorMap.clear();fixtureLights.length=0;doors.length=0;
   }
   update(snapshot);refreshMedia(null);
-  return {scene,world,actors,update,animate,refreshMedia,setLighting,dispose,
+  function setStarbucksFranja(mode,opts){const next=starbucksFranja.setFranja(mode,opts);if(starbucksFranja.active&&mediaContext)refreshScreenMedia(null);return next;}
+  return {scene,world,actors,update,animate,refreshMedia,setLighting,setStarbucksFranja,getStarbucksFranjaState:()=>starbucksFranja.getState(),get starbucksFranjaActive(){return starbucksFranja.active;},get starbucksExposure(){return starbucksFranja.exposure;},get starbucksBgHex(){return starbucksFranja.bgHex;},dispose,
     get screenPreviewIds(){const ids=[];scene.traverse(o=>{if(o.userData.originalMaterial&&o.visible&&o.material!==o.userData.originalMaterial)ids.push(o.userData.surfaceId);});return ids;},get snapshot(){return snapshot;},get lighting(){return lighting;},
     get resources(){return {geometry:geometry.size,materials:materials.size,textures:textures.size};}
   };
