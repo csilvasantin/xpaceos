@@ -4,6 +4,7 @@ import {mountTierHud} from './tier-hud.mjs?v=sneakers-matrix-1';
 import {loadShelfParts} from './shelf-parts.mjs?v=shelf-products-1';
 import {mountShelfProductPanel} from '../../inventario/shelf-product-panel.mjs?v=shelf-products-1';
 import {attachFloatingPanel,registerFloatingPanel} from './floating-panels.mjs?v=windows-menu-1';
+import {mountStarbucksBestTour} from './starbucks-best-tour.mjs?v=tour-best-1';
 
 // The expert Good/Better/Best selector owns launch, routing and preference.
 const copy=interfaceTranslator([
@@ -71,7 +72,7 @@ const listeners=new Set();
 const announce=(busy=false,error='',reason='')=>{for(const listener of listeners)listener({open:!!dialog,busy,error,reason,requestId});};
 function subscribeLifeView(listener){listeners.add(listener);return ()=>listeners.delete(listener);}
 const snapshot=createLifeSnapshot();
-let dialog,viewer,frame=0,pending=0,generation=0,resizeObserver,lastFocus,requestId,removeAbort,hud,furnitureEditor,shelfPanel,shelfParts,shelfHost,partInstanceId;
+let dialog,viewer,frame=0,pending=0,generation=0,resizeObserver,lastFocus,requestId,removeAbort,hud,bestTour,furnitureEditor,shelfPanel,shelfParts,shelfHost,partInstanceId;
 let shelfWindow,selectionWindow;const floatingWindows=[],windowEntries=[];
 const names={counter:'Mostrador',shelves:'Estantería',wineRack:'Bodega',lottery:'Lotería',vending:'Vending',magazines:'Prensa',manager:'Puesto de gestión',plant:'Vegetación',floorLamp:'Iluminación',rug:'Alfombra',djBooth:'DJ booth',tablet:'Tablet',turnKiosk:'Gestor de turnos',aroma:'Aromatización',metahuman:'Asistente digital',tft:'Pantalla digital',led:'Superficie LED',custom:'Mobiliario'};
 const roles={staff:'Equipo',customer:'Cliente del gemelo',passerby:'Transeúnte simulado',saca:'Logística',thief:'Personaje del juego',guardiaCivil:'Personaje del juego',opinador:'Visitante',unitreeBot:'Robot'};
@@ -80,7 +81,7 @@ function clearSceneToolbar(){sceneSlot()?.replaceChildren();}
 function parkSceneToolbar(toolbar){const slot=sceneSlot();if(slot&&toolbar)slot.replaceChildren(toolbar);}
 function pressGroup(buttons,button){for(const other of buttons){const on=other===button;other.setAttribute('aria-pressed',String(on));if(on)other.classList.add('is-active');else other.classList.remove('is-active');}}
 function close(reason=''){
-  delete window.XpaceSceneScreens;delete window.__starbucksBestFranja;stopLanguage?.();stopLanguage=null;generation++;cancelAnimationFrame(frame);clearTimeout(pending);resizeObserver?.disconnect();resizeObserver=null;
+  bestTour?.dispose();bestTour=null;delete window.__starbucksBestTour;delete window.XpaceSceneScreens;delete window.__starbucksBestFranja;stopLanguage?.();stopLanguage=null;generation++;cancelAnimationFrame(frame);clearTimeout(pending);resizeObserver?.disconnect();resizeObserver=null;
   removeAbort?.();removeAbort=null;
   closeLifeEditor();closeShelfPanel();for(const window of floatingWindows.splice(0))window.dispose();selectionWindow=null;for(const unregister of windowEntries.splice(0))unregister();viewer?.dispose();viewer=null;hud?.dispose();hud=null;clearSceneToolbar();dialog?.close();dialog?.remove();dialog=null;
   document.body.classList.remove('xtanco-life-open');lastFocus?.focus?.();announce(false,'',typeof reason==='string'?reason:'');
@@ -163,6 +164,8 @@ async function open(options={}){
       franjaButtons=[...bar.querySelectorAll('[data-franja]')];
       for(const button of franjaButtons)button.onclick=event=>{event?.stopPropagation?.();applyStarbucksFranja(button.dataset.franja);};
       window.__starbucksBestFranja={setFranja:(mode,opts)=>applyStarbucksFranja(mode,opts),getFranja:()=>dialog?.dataset.franja||'manana',getState:()=>viewer?.getStarbucksFranjaState?.()||null};
+      bestTour=mountStarbucksBestTour({stage:dialog.querySelector('.life-stage'),franjaBar:bar,getViewer:()=>viewer,applyFranja:applyStarbucksFranja});
+      window.__starbucksBestTour={start:(i,o)=>bestTour?.start(i,o),stop:()=>bestTour?.stop(),pause:()=>bestTour?.pause(),resume:()=>bestTour?.resume(),goTo:(i,o)=>bestTour?.goTo(i,o),getState:()=>bestTour?.getState()||null};
     }
   }
   const cafe=!venue&&window.__xtancoVisualState?.()?.vertical==='cafeteria';
@@ -178,7 +181,7 @@ async function open(options={}){
   for(const event of ['keydown','keyup','keypress'])dialog.addEventListener(event,e=>{
     e.stopPropagation();if(event!=='keydown')return;
     if(furnitureEditor?.keydown(e))return;
-    if(e.key==='Escape'){e.preventDefault();close();return;}
+    if(e.key==='Escape'){e.preventDefault();if(bestTour?.isActive?.()){bestTour.stop();return;}close();return;}
     if(e.target!==dialog.querySelector('canvas'))return;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();viewer?.rotate(e.key==='ArrowLeft'?1:-1);}
     if(e.key==='+'||e.key==='='||e.key==='-'){e.preventDefault();viewer?.zoomBy(e.key==='-'?.88:1.14);}
@@ -247,6 +250,7 @@ async function open(options={}){
       }});
       window.XpaceSceneScreens={screenAt:(x,y)=>viewer?.screenAt(x,y),screenHighlight:id=>viewer?.screenHighlight(id),previewScreen:(id,track)=>window.XpaceScreenMedia.preview(id,track),restoreScreen:id=>window.XpaceScreenMedia.restore(id)};
       if(best&&!venue&&!cafe&&sourceState?.vertical==='xtanco')void openShelfPanel(ticket,viewer);
+      if(bestTour)viewer.setOnUserCameraInteract?.(()=>bestTour?.onUserInteract?.());
       if(venue&&best)viewer.setStarbucksFranja?.(dialog.dataset.franja||'manana',{instant:true});
       else if(dialog.dataset.light)viewer.setLighting(dialog.dataset.light);
       resizeObserver=new ResizeObserver(()=>{if(viewer&&dialog){const rect=dialog.querySelector('.life-stage').getBoundingClientRect();viewer.resize(rect.width,rect.height);}});resizeObserver.observe(dialog.querySelector('.life-stage'));
@@ -259,7 +263,7 @@ async function open(options={}){
             if(now-lastStatus>=1000){const count=current.inside??0;const en=document.documentElement?.lang==='en';const status=furnitureEditor?(en?'Distribute · simulation paused':'Distribuir · simulación pausada'):current.moving
               ? (en?'Moving mode · floor and walls only':'Mudanza activa · solo suelo y paredes')
               : en?`Twin connected · ${count} ${count===1?'customer':'customers'} in the simulation`:`Gemelo conectado · ${count} ${count===1?'cliente':'clientes'} en la simulación`;dialog.querySelector('.life-state').textContent=status;hud?.setStatus(status);lastStatus=now;}
-            viewer.render(now);
+            bestTour?.tick?.(now);viewer.render(now);
           }
           frame=requestAnimationFrame(tick);
         }catch(error){console.warn('[Xtanco 3D]',error);fail('No se ha podido dibujar la escena. Puedes reintentar sin reiniciar el gemelo.');}

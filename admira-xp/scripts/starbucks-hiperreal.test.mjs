@@ -118,3 +118,23 @@ test('Best Starbucks scene syncs 8 screens and 3D lighting across Mañana, Tarde
  assert.equal(better.getStarbucksFranjaState().active,false,'Better stays unaffected by Best franja controller');
  better.dispose();
 });
+
+test('Best Starbucks guided tour covers 3 acts and 7 stops synced with franjas, pauses on user drag and cleans up cleanly',async()=>{
+ const {mountStarbucksBestTour,STARBUCKS_BEST_TOUR_STOPS}=await import('./starbucks-best-tour.mjs');
+ assert.equal(STARBUCKS_BEST_TOUR_STOPS.length,7);
+ assert.deepEqual(STARBUCKS_BEST_TOUR_STOPS.map(s=>s.franja),['manana','manana','manana','tarde','tarde','campana','campana']);
+ assert.deepEqual([...new Set(STARBUCKS_BEST_TOUR_STOPS.map(s=>s.act))],['Acto 1 · Intro','Acto 2 · Nudo','Acto 3 · Desenlace']);
+ const franjas=[],focuses=[];let canceled=0;
+ const listeners=new Map();
+ const win={addEventListener:(e,fn)=>listeners.set(e,fn),removeEventListener:(e)=>listeners.delete(e)};
+ const tour=mountStarbucksBestTour({stage:null,franjaBar:null,doc:null,win,getViewer:()=>({focusTarget:(c)=>focuses.push(c),cancelCameraTween:()=>{canceled++;}}),applyFranja:(m)=>franjas.push(m)});
+ tour.start(0);
+ assert.equal(tour.getState().active,true);assert.equal(tour.getState().step,1);assert.equal(franjas.at(-1),'manana');
+ tour.goTo(3);assert.equal(tour.getState().act,'Acto 2 · Nudo');assert.equal(franjas.at(-1),'tarde');
+ tour.goTo(6);assert.equal(tour.getState().act,'Acto 3 · Desenlace');assert.equal(franjas.at(-1),'campana');
+ tour.onUserInteract();assert.equal(tour.getState().paused,true);assert.ok(canceled>=1);
+ tour.resume();assert.equal(tour.getState().paused,false);
+ listeners.get('keydown')?.({key:'Escape',target:{tagName:'BODY'},preventDefault(){},stopPropagation(){}});
+ assert.equal(tour.getState().active,false);
+ tour.dispose();assert.equal(listeners.size,0);
+});

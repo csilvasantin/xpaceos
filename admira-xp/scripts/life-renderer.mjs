@@ -48,7 +48,7 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
     selectItem(instanceId);if(!nativeShelf(selected)){clearPart();return;}partNumericId=numericId;refreshPart();
   }
   const initial=mappedCameraFrame(model.snapshot);
-  const current={zoom:1,angle:initial.angle,elevation:initial.elevation,panX:0,panY:0};let desired={...current},mode='mapped',framing='mapped';
+  const current={zoom:1,angle:initial.angle,elevation:initial.elevation,panX:0,panY:0};let desired={...current},mode='mapped',framing='mapped',cameraTween=null,userInteractListener=null;
   const angleLimit=v=>stockCamera?v:clamp(v,.10,Math.PI/2-.10),zoomLimit=v=>clamp(v,stockCamera?.25:.7,stockCamera?24:3.2);
   const cameraState=()=>Object.freeze({mode,registration:framing==='mapped'?mappedCameraFrame(model.snapshot,width,height).registration:'room-fit',...desired});
   function changeMode(next){if(mode!==next){mode=next;onCameraChange(cameraState());}}
@@ -94,6 +94,39 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
     const fit=fitBoxFrame(roomExtents(cam,s),ext,width/height,margin);
     desired={...desired,angle,elevation,zoom:zoomLimit(fit.zoom),panX:fit.panX,panY:fit.panY};framing='room-fit';clipBox=clip?box.clone().expandByScalar(.02):null;mode='free';onCameraChange(cameraState());return true;
   }
+  function focusTarget(spec={},{durationMs=1150,instant=false}={}){
+    if(disposed||!spec)return false;
+    model.scene.updateMatrixWorld(true);
+    let box=null;
+    if(Array.isArray(spec.box)&&spec.box.length===6){
+      box=new T.Box3(new T.Vector3(spec.box[0],spec.box[1],spec.box[2]),new T.Vector3(spec.box[3],spec.box[4],spec.box[5]));
+    }else if(spec.objectName){
+      const obj=model.world.getObjectByName(spec.objectName);
+      if(obj)box=new T.Box3().setFromObject(obj);
+    }
+    if(!box||box.isEmpty())return false;
+    const s=stockCamera==='furniture'?snapshot:model.snapshot,radius=Math.max(Math.hypot(s.cols,s.rows),s.wallHeight)*2.8;
+    const angle=Number.isFinite(spec.angle)?angleLimit(spec.angle):desired.angle;
+    const elevation=Number.isFinite(spec.elevation)?clamp(spec.elevation,.12,Math.PI/2-.05):clamp(desired.elevation,.35,1.0);
+    const aim=new T.Vector3(s.cols*.5,stockCamera==='furniture'?s.wallHeight/2:.65,s.rows*.5);
+    const cam=new T.OrthographicCamera();
+    cam.position.set(aim.x+Math.cos(angle)*Math.cos(elevation)*radius,aim.y+Math.sin(elevation)*radius,aim.z+Math.sin(angle)*Math.cos(elevation)*radius);
+    cam.lookAt(aim);cam.updateMatrixWorld(true);
+    const ext={minX:Infinity,maxX:-Infinity,minY:Infinity,maxY:-Infinity};
+    for(const x of [box.min.x,box.max.x])for(const y of [box.min.y,box.max.y])for(const z of [box.min.z,box.max.z]){
+      const pt=new T.Vector3(x,y,z).applyMatrix4(cam.matrixWorldInverse);
+      ext.minX=Math.min(ext.minX,pt.x);ext.maxX=Math.max(ext.maxX,pt.x);ext.minY=Math.min(ext.minY,pt.y);ext.maxY=Math.max(ext.maxY,pt.y);
+    }
+    const fit=fitBoxFrame(roomExtents(cam,s),ext,width/height,spec.margin??1.35);
+    const nextZoom=spec.maxZoom?clamp(fit.zoom,.7,spec.maxZoom):zoomLimit(fit.zoom);
+    const nextDesired={...desired,angle,elevation,zoom:nextZoom,panX:fit.panX+(spec.panXOffset||0),panY:fit.panY+(spec.panYOffset||0)};
+    framing='room-fit';clipBox=null;mode='free';onCameraChange(cameraState());
+    if(instant||durationMs<=0){cameraTween=null;desired=nextDesired;Object.assign(current,nextDesired);}
+    else{cameraTween={from:{...current},to:nextDesired,start:performance.now(),durationMs};}
+    return true;
+  }
+  function cancelCameraTween(){cameraTween=null;}
+  function setOnUserCameraInteract(fn){userInteractListener=typeof fn==='function'?fn:null;}
   function pick(x,y,objects){
     const bounds=canvas.getBoundingClientRect();raycaster.setFromCamera(new T.Vector2((x-bounds.left)/bounds.width*2-1,-(y-bounds.top)/bounds.height*2+1),camera);
     model.scene.updateMatrixWorld(true);
@@ -125,7 +158,7 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
   }
   function render(now=performance.now()){
     if(disposed)return;
-    for(const key of Object.keys(current))current[key]+=(desired[key]-current[key])*.16;
+    if(cameraTween){const t=Math.max(0,Math.min(1,(now-cameraTween.start)/cameraTween.durationMs));const e=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;for(const key of Object.keys(current))current[key]=cameraTween.from[key]+(cameraTween.to[key]-cameraTween.from[key])*e;desired={...current};if(t>=1)cameraTween=null;}else{for(const key of Object.keys(current))current[key]+=(desired[key]-current[key])*.16;}
     frameCamera();model.animate(now);if(model.starbucksFranjaActive){renderer.toneMappingExposure=model.starbucksExposure;renderer.setClearColor(model.starbucksBgHex);}libraries.reconcile(model.world);
     if(now-lastMedia>(canvas.dataset.screenPreviewIds?66:125)){model.refreshMedia(getPlayer(),getSurfacePreview(),getScreenPreview());canvas.dataset.screenPreviewIds=model.screenPreviewIds.join(',');lastMedia=now;}
     if(selected){if(!selected.parent){selected=null;halo.visible=false;}else{const item=selected.userData.item,p=item?new T.Vector3(item.col,0,item.row):selected.getWorldPosition(new T.Vector3());halo.position.set(p.x,.04,p.z);}}
@@ -149,6 +182,7 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
       if(!pointers.has(event.pointerId)||!gesture)return;pointers.set(event.pointerId,{x:event.clientX,y:event.clientY});
       const dx=event.clientX-gesture.x,dy=event.clientY-gesture.y;if(Math.hypot(dx,dy)>5)gesture.moved=true;
       if(!gesture.moved&&pointers.size===1)return;
+      cameraTween=null;userInteractListener?.();
       changeMode('free');
       if(pointers.size>1){if(gesture.pinch>0)desired.zoom=zoomLimit(gesture.zoom*pinchDistance()/gesture.pinch);gesture.moved=true;}
       else if(gesture.pan){desired.panX=gesture.panX-dx/width*(camera.right-camera.left);desired.panY=gesture.panY+dy/height*(camera.top-camera.bottom);}
@@ -160,18 +194,18 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
       const remaining=[...pointers.values()][0];gesture=remaining?{...remaining,...desired,pinch:0,moved:true,pan:false}:null;
     },
     pointercancel(event){if(drag?.pointer===event.pointerId){drag=null;editor?.onCancel?.();}pointers.delete(event.pointerId);gesture=null;},
-    wheel(event){event.preventDefault();desired.zoom=zoomLimit(desired.zoom*Math.exp(-event.deltaY*.001));changeMode('free');},
+    wheel(event){event.preventDefault();cameraTween=null;userInteractListener?.();desired.zoom=zoomLimit(desired.zoom*Math.exp(-event.deltaY*.001));changeMode('free');},
     contextmenu(event){event.preventDefault();}
   };
   for(const [event,handler]of Object.entries(handlers))canvas.addEventListener(event,handler,{passive:false});
   function preset(name){
-    clipBox=null;desired={zoom:1,angle:Math.PI/4,elevation:.64,panX:0,panY:0};framing=name==='mapped'?'mapped':'room-fit';
+    cameraTween=null;clipBox=null;desired={zoom:1,angle:Math.PI/4,elevation:.64,panX:0,panY:0};framing=name==='mapped'?'mapped':'room-fit';
     if(name==='mapped'){const mapped=mappedCameraFrame(model.snapshot,width,height);Object.assign(desired,{angle:mapped.angle,elevation:mapped.elevation});Object.assign(current,desired);}
     if(name==='floor')desired.elevation=stockCamera?Math.PI/2-.001:1.12;if(stockCamera&&name==='front')Object.assign(desired,{angle:Math.PI/2,elevation:.02});if(name==='detail')Object.assign(desired,{zoom:1.65,angle:.88,elevation:.51});
     const next=name==='mapped'?'mapped':'free';mode=next;onCameraChange(cameraState());frameCamera();
   }
-  function rotate(direction){clipBox=null;desired.angle=angleLimit(desired.angle+direction*.18);changeMode('free');}
-  function zoomBy(factor){desired.zoom=zoomLimit(desired.zoom*factor);changeMode('free');}
+  function rotate(direction){cameraTween=null;clipBox=null;desired.angle=angleLimit(desired.angle+direction*.18);changeMode('free');}
+  function zoomBy(factor){cameraTween=null;desired.zoom=zoomLimit(desired.zoom*factor);changeMode('free');}
   function clearSelection(){selected=null;selectedId=null;halo.visible=false;clearPart();onSelect(null);}
   function setLighting(mode){model.setLighting(mode);renderer.setClearColor(mode==='night'?'#202d3d':mode==='sunset'?'#e9d9c4':'#e7e8dc');}
   const overlay=new T.Group();overlay.name='distribuit:hardness';model.scene.add(overlay);
@@ -208,5 +242,5 @@ export function createLifeRenderer({canvas,snapshot,getPlayer=()=>null,getSurfac
   const libraries=createLibraryRuntime({canvas,scene:model.scene,viewer:libraryViewer,isEditing:()=>!!editor});
   resize(canvas.clientWidth||1000,canvas.clientHeight||700);
   onCameraChange(cameraState());
-  return {invalidateShadows:()=>{renderer.shadowMap.needsUpdate=true;},frameObject,pick,screenAt,screenHighlight,clearClip,project,get clipping(){return !!clipBox;},setEditor,setEditorOverlay,setPartMode,selectPart,selectItem,resize,update,render,preset,rotate,zoomBy,setLighting,setStarbucksFranja:(mode,opts)=>model.setStarbucksFranja?.(mode,opts),getStarbucksFranjaState:()=>model.getStarbucksFranjaState?.()||null,clearSelection,dispose,get bestPeopleCount(){return peopleStatus().ready;},get bestPeopleStatus(){return peopleStatus();},get blenderAssets(){return model.world.children.filter(o=>o.userData.assetStatus==='ready').length;},get blenderCounters(){return model.world.children.filter(o=>o.userData.type==='counter'&&o.userData.assetStatus==='ready').length;},get snapshot(){return model.snapshot;},get cameraState(){return cameraState();}};
+  return {invalidateShadows:()=>{renderer.shadowMap.needsUpdate=true;},frameObject,focusTarget,cancelCameraTween,setOnUserCameraInteract,pick,screenAt,screenHighlight,clearClip,project,get clipping(){return !!clipBox;},setEditor,setEditorOverlay,setPartMode,selectPart,selectItem,resize,update,render,preset,rotate,zoomBy,setLighting,setStarbucksFranja:(mode,opts)=>model.setStarbucksFranja?.(mode,opts),getStarbucksFranjaState:()=>model.getStarbucksFranjaState?.()||null,clearSelection,dispose,get bestPeopleCount(){return peopleStatus().ready;},get bestPeopleStatus(){return peopleStatus();},get blenderAssets(){return model.world.children.filter(o=>o.userData.assetStatus==='ready').length;},get blenderCounters(){return model.world.children.filter(o=>o.userData.type==='counter'&&o.userData.assetStatus==='ready').length;},get snapshot(){return model.snapshot;},get cameraState(){return cameraState();}};
 }
