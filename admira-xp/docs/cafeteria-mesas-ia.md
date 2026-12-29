@@ -8,6 +8,7 @@ Xperiencia simulada de XpaceOS en una cafetería estándar (basada en la escena 
 
 ### Identidad y URLs
 - Local: `demo-cafeteria-mesas-ia` · proyecto y circuito `admiraxperience`.
+- Acceso: solo con sesión iniciada, escena y vídeo (Carlos, 29-dic-2026: hay que proteger todas las demos).
 - Escena: https://www.xpaceos.com/xpacios/cafeteria-mesas-ia/?project=admiraxperience&circuit=admiraxperience&venue=demo-cafeteria-mesas-ia&quality=better
 - Modo demo: https://www.xpaceos.com/xpacios/cafeteria-mesas-ia/?project=admiraxperience&circuit=admiraxperience&venue=demo-cafeteria-mesas-ia&quality=better&modo=demo
 - Accesos: combo Xpacio › Admira › Cafetería · Mesas IA, índice `/xpacios/` y menú de opciones de la Cafebrería.
@@ -33,7 +34,7 @@ Xperiencia simulada de XpaceOS en una cafetería estándar (basada en la escena 
 
 Simulated XpaceOS Xperience in a standard café (built on the Cafebrería scene). AI on existing security cameras marks each table green (free), red (taken) or orange (to clear), alerts the phone when a table waits 5 minutes unattended, estimates which table frees up first when there is a queue and sums up the week’s peak hours.
 
-- Venue `demo-cafeteria-mesas-ia`, project and circuit `admiraxperience`. Same URLs as above.
+- Venue `demo-cafeteria-mesas-ia`, project and circuit `admiraxperience`. Same URLs as above. Scene and video require a signed-in session.
 - Params: `?modo=demo` (side reference video, synced), `?paso=<id|1-7>`, `?t=<seconds>`, `?pausa=1`, `?lang=es|en`.
 - Expert: `/demomode [on|off]`, `/step <id|1-7>`.
 - Reuses the Cafebrería GLB and the shared viewer; the original Cafebrería is untouched. The video is linked from Admira stock and loads only in demo mode.

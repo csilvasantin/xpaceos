@@ -17,10 +17,11 @@ test('cada dominio es su web; pages.dev y previews también; lo demás no', () =
   assert.equal(siteForHost('ejemplo.com'), null);
 });
 
-test('rutas públicas acordadas: gemelo, xpacios y MCP', () => {
-  assert.ok(isPublicPath('/admira-xp/'));
-  assert.ok(isPublicPath('/admira-xp/index.html'));
-  assert.ok(isPublicPath('/xpacios/cafebreria/'));
+// «Carlos, 29-dic-2026: hay que proteger todas las demos»
+test('rutas públicas acordadas: solo el MCP; gemelo y xpacios piden sesión', () => {
+  assert.ok(!isPublicPath('/admira-xp/'));
+  assert.ok(!isPublicPath('/admira-xp/index.html'));
+  assert.ok(!isPublicPath('/xpacios/cafebreria/'));
   assert.ok(isPublicPath('/mcp/'));
   assert.ok(isPublicPath('/avatar-ask'));
   assert.ok(!isPublicPath('/avatar-ask-falso'));
@@ -44,8 +45,9 @@ test('el apex manda al login del canónico', async () => {
   assert.equal(r.headers.get('location'), 'https://www.admira.store/auth/login?return_to=%2F');
 });
 
-test('el gemelo y los assets salen sin sesión', async () => {
-  assert.equal((await perimetro(ctx('https://www.xpaceos.com/admira-xp/'), noFetch)).status, 200);
+// «Carlos, 29-dic-2026: hay que proteger todas las demos»
+test('el gemelo pide sesión; los assets comunes salen sin ella', async () => {
+  assert.equal((await perimetro(ctx('https://www.xpaceos.com/admira-xp/'), noFetch)).status, 302);
   // El asset sale con su tipo real: un .png que llegara como HTML sería la portada en fallback (404 desde el 22-oct-2026).
   const png = {request:new Request('https://www.xpaceos.com/assets/logo.png'), env, next:async () => new Response('x', {headers:{'content-type':'image/png'}})};
   assert.equal((await perimetro(png, noFetch)).status, 200);
@@ -266,11 +268,12 @@ test('un asset que no existe y vuelve como HTML (fallback a index.html) es 404, 
   }
 });
 
+// «Carlos, 29-dic-2026: hay que proteger todas las demos»
 test('los assets reales y las páginas públicas siguen saliendo', async () => {
   assert.equal((await perimetro(assetReal('https://www.xpaceos.com/version.json', 'application/json'), noFetch)).status, 200);
   assert.equal((await perimetro(assetReal('https://www.xpaceos.com/robots.txt', 'text/plain'), noFetch)).status, 200);
   assert.equal((await perimetro(assetReal('https://www.xpaceos.com/llms.txt', 'text/plain; charset=utf-8'), noFetch)).status, 200);
-  assert.equal((await perimetro(fallbackPortada('https://www.xpaceos.com/admira-xp/'), noFetch)).status, 200);
+  assert.equal((await perimetro(fallbackPortada('https://www.xpaceos.com/admira-xp/'), noFetch)).status, 302);
   assert.equal((await perimetro(fallbackPortada('https://www.xpaceos.com/mcp/'), noFetch)).status, 200);
   assert.equal((await perimetro(fallbackPortada('https://www.xpaceos.com/'), noFetch)).status, 302);
 });

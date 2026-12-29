@@ -1,6 +1,6 @@
 // Cafetería · Mesas IA — interfaz, bucle y modo demo con vídeo lateral.
 import { montarCombos } from '/assets/xpace-combos.mjs?v=puerta-1';
-import { VENUE, VIDEO, DURATION, FREE_LOOP, WAIT_LIMIT, TABLES, STEPS, WEEK, FOCUS, DOOR, stateAt, stepById, clock, isDemo, wrap } from './guion.mjs?v=mesas-1';
+import { VENUE, VIDEO, DURATION, FREE_LOOP, WAIT_LIMIT, TABLES, STEPS, WEEK, FOCUS, DOOR, stateAt, stepById, clock, isDemo, wrap, clampX } from './guion.mjs?v=mesas-2';
 
 const $ = id => document.getElementById(id);
 const params = new URLSearchParams(location.search);
@@ -99,7 +99,8 @@ function place() {
     if (g.el.hidden || !g.at) continue;
     const p = scene.viewer.project(g.at);
     const y = g === camTag ? Math.max(p.y - r.top, 70) : p.y - r.top;
-    g.el.style.transform = 'translate(' + (p.x - r.left).toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    const x = g === queueTag || g === camTag ? clampX(p.x - r.left, g.inner.offsetWidth, r.width) : p.x - r.left;
+    g.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
   }
 }
 
@@ -178,7 +179,7 @@ function wire() {
 let observer;
 on(window, 'pagehide', e => { if (e.persisted) return; abort.abort(); cancelAnimationFrame(raf); observer?.disconnect(); scene?.viewer.dispose(); });
 try {
-  const { createScene } = await import('./escena.mjs?v=mesas-1');
+  const { createScene } = await import('./escena.mjs?v=mesas-2');
   scene = await createScene({ canvas, signal });
   observer = new ResizeObserver(() => scene.viewer.resize(stage.clientWidth, stage.clientHeight)); observer.observe(stage);
   scene.viewer.resize(stage.clientWidth, stage.clientHeight); scene.home(true);

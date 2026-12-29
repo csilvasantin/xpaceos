@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="admiranext-version" content="v.29.12.2026.r1.12:37"/>
+  <meta name="admiranext-version" content="v.29.12.2026.r2.13:14"/>
   <!-- Espejo de www.xpaceos.com (6590c55), sincronizado con
        sync-desde-xpaceos.sh. No editar a mano: el siguiente espejado lo pisa. -->
 <!-- Resource hints — abre conexiones a orígenes críticos antes de necesitarlos (Morfeo, Track A SEO/perf) -->
@@ -961,6 +961,7 @@ const I18N = {
     'prueba.open': 'Open full screen ↗',
     'prueba.load': 'Load the live twin',
     'prueba.loadHint': '~3 MB · runs in your browser · nothing to install',
+    'prueba.loginHint': 'Sign-in required · opens in a new tab',
     'prueba.search': 'Search by name, address or brand…',
     'prueba.all': 'All',
     'prueba.count': '{n} twins match',
@@ -1148,6 +1149,7 @@ const I18N = {
     'prueba.open': 'Abrir a pantalla completa ↗',
     'prueba.load': 'Cargar el gemelo en vivo',
     'prueba.loadHint': '~3 MB · corre en tu navegador · sin instalar nada',
+    'prueba.loginHint': 'Requiere iniciar sesión · se abre en otra pestaña',
     'prueba.search': 'Busca por nombre, dirección o marca…',
     'prueba.all': 'Todos',
     'prueba.count': '{n} gemelos coinciden',
@@ -1495,13 +1497,19 @@ function prFiltered(){
     return true;
   });
 }
-function prLoadTwin(id, name){
+const PR_CON_LOGIN = /^(?:www\.)?xpaceos\.com$/.test(location.hostname);
+function prLoadTwin(id, name, abrir){
   const frame = document.getElementById('pr-frame'); if (!frame) return;
   const cover = document.getElementById('pr-cover'), open = document.getElementById('pr-open'), now = document.getElementById('pr-now');
   prState.sel = id || ''; prState.selName = name || '';
   const url = prTwinUrl(id);
-  if (frame.getAttribute('src') !== url) frame.src = url;
-  frame.hidden = false; if (cover) cover.hidden = true;
+  // Carlos, 29-dic-2026: hay que proteger todas las demos. En www.xpaceos.com (GitHub Pages, sin perímetro) el gemelo vive tras el login de
+  // admira.store y su cookie no viaja dentro de un iframe de otro sitio: se abre en una pestaña propia.
+  if (PR_CON_LOGIN) { if (abrir) window.open(url, '_blank', 'noopener'); }
+  else {
+    if (frame.getAttribute('src') !== url) frame.src = url;
+    frame.hidden = false; if (cover) cover.hidden = true;
+  }
   if (open) open.href = url;
   if (now) now.textContent = name || prRefLabel();
   document.querySelectorAll('.pr-item').forEach(el => el.classList.toggle('sel', el.dataset.id === prState.sel));
@@ -1510,6 +1518,8 @@ function renderCatalogo(){
   const list = document.getElementById('pr-list'); if (!list) return;
   const d = gmDict(), lang = document.documentElement.lang;
   const q = document.getElementById('pr-q'); if (q) q.placeholder = d['prueba.search'] || '';
+  const hint = PR_CON_LOGIN && document.querySelector('#pr-cover small');
+  if (hint && d['prueba.loginHint']) { hint.setAttribute('data-i18n', 'prueba.loginHint'); hint.textContent = d['prueba.loginHint']; }
   const now = document.getElementById('pr-now'); if (now && !prState.sel) now.textContent = prReferencia() ? prRefLabel() : (d['prueba.now'] || '');
   if (gemelosData === null) { list.innerHTML = `<div class="gm-state">${d['gemelos.loading']}</div>`; return; }
   if (gemelosData === 'error') { list.innerHTML = `<div class="gm-state err">${d['gemelos.error']}</div>`; return; }
@@ -1549,8 +1559,8 @@ function renderCatalogo(){
     const b = ev.target.closest('[data-brand]'); if (b) { prState.brand = prState.brand === b.dataset.brand ? '' : b.dataset.brand; prState.page = 1; renderCatalogo(); return; }
     const s = ev.target.closest('[data-surf]'); if (s) { prState.surf = prState.surf === s.dataset.surf ? '' : s.dataset.surf; prState.page = 1; renderCatalogo(); return; }
     if (ev.target.closest('#pr-more')) { prState.page++; renderCatalogo(); return; }
-    const it = ev.target.closest('.pr-item'); if (it) { prLoadTwin(it.dataset.id, it.dataset.name); document.getElementById('pr-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
-    if (ev.target.closest('#pr-cover')) prLoadTwin(prState.sel, prState.selName);
+    const it = ev.target.closest('.pr-item'); if (it) { prLoadTwin(it.dataset.id, it.dataset.name, true); document.getElementById('pr-stage').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); return; }
+    if (ev.target.closest('#pr-cover')) prLoadTwin(prState.sel, prState.selName, true);
   });
   renderCatalogo();
   // Enlace profundo: /?twin=<id> abre ese gemelo nada más entrar

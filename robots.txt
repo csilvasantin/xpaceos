@@ -1,10 +1,12 @@
 # XpaceOS — www.xpaceos.com
+# Carlos, 29-dic-2026: hay que proteger todas las demos. Solo se indexan la portada y el MCP.
 User-agent: *
-Allow: /
-# Paneles internos / operativos (no indexar)
-Disallow: /control/
-Disallow: /backoffice/
-Disallow: /admira-xp/xpl.html
-Disallow: /admira-xp/inventario.html
+Disallow: /
+Allow: /$
+Allow: /assets/
+Allow: /lead-form.
+Allow: /favicon.ico
+Allow: /mcp/
+Allow: /llms.txt
 
 Sitemap: https://www.xpaceos.com/sitemap.xml

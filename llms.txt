@@ -6,9 +6,6 @@
 
 - Servidor MCP y su llms.txt canónico: https://mcp.admira.store/llms.txt
 - Página del MCP (humanos y bots): https://www.xpaceos.com/mcp/
-- Gemelo digital (incrustable, público): https://www.xpaceos.com/admira-xp/
-- Xpacios (las tiendas gemelas): https://www.xpaceos.com/xpacios/
-- Ayuda: https://www.xpaceos.com/ayuda/ · https://www.xpaceos.com/help/
 - Mapa del sitio: https://www.xpaceos.com/sitemap.xml
 - Versión desplegada: https://www.xpaceos.com/version.json
 
@@ -19,5 +16,6 @@
 
 ## Acceso
 
-- La portada es pública. Las zonas privadas piden login de Google gestionado en AdmiraNeXT: https://www.xpaceos.com/auth/login
+- La portada y /mcp/ son públicas. El gemelo, los Xpacios y todas las demos piden login de Google gestionado en AdmiraNeXT: https://www.xpaceos.com/auth/login
+- Mientras www.xpaceos.com siga en GitHub Pages, las páginas protegidas se abren en la misma ruta de www.admira.store.
 - Lo que no existe responde 404.

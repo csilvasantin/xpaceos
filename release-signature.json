@@ -1,11 +1,12 @@
 {
-  "version": "v.29.12.2026.r1.12:37",
+  "version": "v.29.12.2026.r2.13:14",
   "deployer": "Elon",
   "machine": "GrokBotBox",
   "signature": "Elon · GrokBotBox",
   "novedades": [
-    "Nueva Xperiencia Cafetería · Mesas IA: la IA sobre las cámaras de seguridad marca mesas libres, ocupadas y por recoger.",
-    "Aviso al móvil tras 5 minutos sin atender, previsión de mesa libre con cola y horas punta de la semana.",
-    "Modo demo con el vídeo de referencia al lado, sincronizado con la escena."
+    "Todas las demos, el gemelo y los Xpacios piden ahora iniciar sesión con la cuenta de Admira.",
+    "Los modelos, inventarios y guiones de las demos también quedan protegidos.",
+    "El acceso desde xpaceos.com lleva al login que funciona en lugar de dar error.",
+    "En Cafetería · Mesas IA la etiqueta de la cola ya no se corta en el móvil."
   ]
 }

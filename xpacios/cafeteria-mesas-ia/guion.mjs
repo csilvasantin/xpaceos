@@ -205,3 +205,9 @@ export function isDemo(search) {
   const q = new URLSearchParams(search);
   return q.get('modo') === 'demo' || q.get('mode') === 'demo' || ['1', 'on', 'true'].includes(q.get('demo'));
 }
+
+// Mantiene una etiqueta centrada en x dentro del escenario (en móvil la de la cola se cortaba por la izquierda).
+export function clampX(x, width, stageWidth, margin = 8) {
+  const half = width / 2 + margin;
+  return half * 2 >= stageWidth ? stageWidth / 2 : Math.min(Math.max(x, half), stageWidth - half);
+}

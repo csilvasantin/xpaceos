@@ -5,7 +5,7 @@ import { GLTFLoader } from '../../admira-xp/scripts/vendor/GLTFLoader.mjs';
 import { createLifeRenderer } from '../../admira-xp/scripts/life-renderer.mjs?v=windows-menu-1';
 import { createLifeScene } from '../../admira-xp/scripts/life-scene.mjs?v=actor-collision-20261004-1';
 import { groundCafe } from '../cafebreria/grounding.mjs?v=cafe-grounding-1';
-import { TABLES, COLORS, VENUE } from './guion.mjs?v=mesas-1';
+import { TABLES, COLORS, VENUE } from './guion.mjs?v=mesas-2';
 
 const GLB = '/inventario/cafebreria/scene.glb', INV = '/inventario/cafebreria/scene.inventory.json';
 export const CAM = Object.freeze({ x: 1.45, y: 2.85, z: 1.45 });

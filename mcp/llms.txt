@@ -967,3 +967,9 @@ AINimation → Send to Xpace: verify Google, select Starbucks Paseo de Gracia 10
 Guide: https://www.admira.store/admira-xp/docs/ainimation-screen-delivery.md
 
 Assets · generador 2D / 2D generator: https://www.admira.store/assets/ · https://www.admira.store/assets/en/ · Shared Stock IDs; AI requires the destination site session.
+
+## Demos protegidas / Protected demos
+
+Todas las demos (el gemelo /admira-xp/, también incrustado, los Xpacios, las Xperiencias, el inventario y el resto de demos) y sus archivos piden iniciar sesión con la cuenta Google de Admira. Sin sesión se va al login y, tras entrar, se vuelve a la misma página. Mientras www.xpaceos.com siga en GitHub Pages, sus páginas protegidas se abren en la misma ruta de www.admira.store. Sin sesión solo quedan la portada de xpaceos.com y la documentación /mcp/.
+
+Every demo (the /admira-xp/ twin, embedded too, Xpaces, Xperiences, the inventory and all other demos) and its files require signing in with an Admira Google account. Without a session you go to sign-in and then return to the same page. While www.xpaceos.com stays on GitHub Pages, its protected pages open at the same path on www.admira.store. Only the xpaceos.com homepage and the /mcp/ documentation stay open without a session.

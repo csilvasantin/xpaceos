@@ -8,12 +8,13 @@ const ctx=(request,e=env)=>({request,env:e,next:async()=>new Response('<html>app
 const b64=x=>Buffer.from(typeof x==='string'?x:JSON.stringify(x)).toString('base64url');
 const source=readFileSync(new URL('../admira-xp/scripts/session-access.js',import.meta.url),'utf8');
 
-test('human app entry requests identity; embedded players and assets remain public',async()=>{
+// «Carlos, 29-dic-2026: hay que proteger todas las demos»
+test('app entry requests identity, embedded or not; shared assets remain public',async()=>{
  const unavailable=async()=>{throw Error('unavailable');};
  for(const host of ['www.admira.store','www.xpaceos.com']){
   const page=await perimetro(ctx(new Request('https://'+host+'/admira-xp/?project=starbucks&lang=en',{headers:{'Sec-Fetch-Dest':'document'}})),unavailable);
   assert.equal(page.status,302);assert.ok(page.headers.get('location').includes('return_to=%2Fadmira-xp%2F%3Fproject%3Dstarbucks%26lang%3Den'));
-  assert.equal((await perimetro(ctx(new Request('https://'+host+'/admira-xp/',{headers:{'Sec-Fetch-Dest':'iframe'}})),unavailable)).status,200);
+  assert.equal((await perimetro(ctx(new Request('https://'+host+'/admira-xp/',{headers:{'Sec-Fetch-Dest':'iframe'}})),unavailable)).status,302);
   assert.equal((await perimetro(ctx(new Request('https://'+host+'/assets/logo.png')),unavailable)).status,200);
  }
 });
