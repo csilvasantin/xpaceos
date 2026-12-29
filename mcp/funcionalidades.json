@@ -5769,5 +5769,43 @@
       "height": "historical Good scale, independent of exported canvas"
     },
     "stockMetadata": "Optional validated sprite descriptor, bound to PNG bytes; conflicts do not overwrite identity."
+  },
+  "cafeteria_mesas_ia": {
+    "status": "implemented",
+    "kind": "simulation",
+    "venue": "demo-cafeteria-mesas-ia",
+    "project": "admiraxperience",
+    "circuit": "admiraxperience",
+    "url": "https://www.xpaceos.com/xpacios/cafeteria-mesas-ia/?project=admiraxperience&circuit=admiraxperience&venue=demo-cafeteria-mesas-ia&quality=better",
+    "demoUrl": "https://www.xpaceos.com/xpacios/cafeteria-mesas-ia/?project=admiraxperience&circuit=admiraxperience&venue=demo-cafeteria-mesas-ia&quality=better&modo=demo",
+    "guide": "/admira-xp/docs/cafeteria-mesas-ia.md",
+    "description": {
+      "es": "Xperiencia simulada de XpaceOS en una cafetería estándar (basada en la escena de la Cafebrería). La IA sobre las cámaras de seguridad existentes marca cada mesa en verde (libre), rojo (ocupada) o naranja (por recoger), avisa al móvil si una mesa lleva 5 minutos sin atender, estima qué mesa se libera antes cuando hay cola y resume las horas punta de la semana.",
+      "en": "Simulated XpaceOS Xperience in a standard café (built on the Cafebrería scene). AI on existing security cameras marks each table green (free), red (taken) or orange (to clear), alerts the phone when a table waits 5 minutes unattended, estimates which table frees up first when there is a queue and sums up the week’s peak hours."
+    },
+    "steps": [
+      "resumen",
+      "llegada",
+      "alerta",
+      "recoger",
+      "cola",
+      "analitica",
+      "camaras"
+    ],
+    "params": [
+      "modo=demo",
+      "paso=<id|1-7>",
+      "t=<seconds>",
+      "pausa=1",
+      "lang=es|en"
+    ],
+    "commands": [
+      "/mododemo [on|off]",
+      "/paso <id|1-7>"
+    ],
+    "referenceVideo": "https://stock.admira.store/stock/1798542610488-fbn3cu/asset.mp4?v=4875993",
+    "realCameras": false,
+    "newMcpTools": false,
+    "release": "v.29.12.2026.r1.12:37"
   }
 }

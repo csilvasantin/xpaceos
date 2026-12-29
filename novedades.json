@@ -1,5 +1,10 @@
 {
   "_como": "Novedades del sello (2-4 líneas, español). Clave = sello exacto (v.DD.MM.AAAA.rN.HH:MM); .default si el sello aún no tiene entrada. El deploy las escribe en /version.json.novedades[] y el cargador común https://www.admiranext.com/assets/sello-novedades.js las enseña al pasar el ratón por el sello.",
+  "v.29.12.2026.r1.12:37": [
+    "Nueva Xperiencia Cafetería · Mesas IA: la IA sobre las cámaras de seguridad marca mesas libres, ocupadas y por recoger.",
+    "Aviso al móvil tras 5 minutos sin atender, previsión de mesa libre con cola y horas punta de la semana.",
+    "Modo demo con el vídeo de referencia al lado, sincronizado con la escena."
+  ],
   "v.24.10.2026.r5.10:28": [
     "Al elegir un Xpacio se entra directamente en su primer local; el combo Local sirve para cambiar después. El proyecto AdmiraXperience se llama Admira."
   ],
