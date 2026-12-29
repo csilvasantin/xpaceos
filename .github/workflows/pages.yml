@@ -34,6 +34,9 @@ jobs:
           test "$signature" = "$deployer · $machine"
           mkdir -p _site
           git archive HEAD | tar -x -C _site
+          # Carlos, 29-dic-2026: hay que proteger todas las demos: GitHub Pages no tiene perímetro, así que aquí solo sale lo público.
+          node --test tests/demos-protegidas.test.mjs
+          node scripts/paquete-publico.mjs _site
           # Hojas del sistema de diseño dentro del paquete (23-oct-2026): ver scripts/hojas-diseno-al-paquete.sh
           bash scripts/hojas-diseno-al-paquete.sh _site
           novedades='[]'

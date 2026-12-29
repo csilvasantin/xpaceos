@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { VENUE, VIDEO, DURATION, STEPS, TABLES, WEEK, stateAt, predict, clock, isDemo, stepById } from './guion.mjs';
+import { VENUE, VIDEO, DURATION, STEPS, TABLES, WEEK, stateAt, predict, clock, isDemo, stepById, clampX } from './guion.mjs';
 import { ProjectClient, venueUrl, withLocalVenues } from '../../admira-xp/scripts/central-project-client.mjs';
 
 const read = p => fs.readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -83,4 +83,9 @@ test('aparece en el combo Local de Admira sin duplicarse ni conceder proyectos',
 test('listado y documentación', () => {
   for (const p of ['../index.html', '../cafebreria/index.html', '../../admira-xp/help.html', '../../help/index.html', '../../help/cli/index.html', '../../mcp/index.html', '../../admira-xp/docs/cafeteria-mesas-ia.md']) assert.ok(read(p).includes('cafeteria-mesas-ia'), p);
   for (const p of ['../../mcp/manifest.json', '../../mcp/funcionalidades.json']) assert.equal(JSON.parse(read(p)).cafeteria_mesas_ia.venue, VENUE.id);
+});
+
+test('la etiqueta de la cola no se corta en los bordes', () => {
+  assert.equal(clampX(10, 120, 390), 68); assert.equal(clampX(380, 120, 390), 322); assert.equal(clampX(200, 120, 390), 200); assert.equal(clampX(5, 500, 390), 195);
+  assert.match(read('./mesas.mjs'), /g === queueTag \|\| g === camTag \? clampX\(/);
 });
