@@ -1,9 +1,11 @@
 {
-  "version": "v.27.10.2026.r2.23:49",
-  "deployer": "DeepAgent Codex",
-  "machine": "MacStudio",
-  "signature": "DeepAgent Codex · MacStudio",
+  "version": "v.29.12.2026.r1.12:37",
+  "deployer": "Elon",
+  "machine": "GrokBotBox",
+  "signature": "Elon · GrokBotBox",
   "novedades": [
-    "Acabado 2D: paleta y tamaño por cara, PNG + JSON y lector Good con huella, altura y cuatro caras conservadas."
+    "Nueva Xperiencia Cafetería · Mesas IA: la IA sobre las cámaras de seguridad marca mesas libres, ocupadas y por recoger.",
+    "Aviso al móvil tras 5 minutos sin atender, previsión de mesa libre con cola y horas punta de la semana.",
+    "Modo demo con el vídeo de referencia al lado, sincronizado con la escena."
   ]
 }

@@ -1,12 +1,21 @@
 export const CENTRAL='https://www.admiranext.com';
 const KEY='admiranext.xpace.read.v1';
 export function validAccess(data,now=Date.now()){return !!data&&/^[0-9a-f]{64}$/.test(data.token||'')&&Number(data.expires_at)>now&&Number(data.expires_at)<=now+10*60*1000+5000;}
+// Cafetería · Mesas IA (Carlos, 29-dic-2026): Xperiencia pública de Admira añadida en el cliente mientras
+// el registro central no la publique. Solo se añade si el catálogo ya incluye el proyecto Admira; si el
+// registro la trae con el mismo id, manda el registro. Guía: /admira-xp/docs/cafeteria-mesas-ia.md
+export const LOCAL_VENUES=[{id:'demo-cafeteria-mesas-ia',project_id:'admiraxperience',name:'Cafetería · Mesas IA',demo:true,xpace_url:'https://www.xpaceos.com/xpacios/cafeteria-mesas-ia/?project=admiraxperience&circuit=admiraxperience',enabled:1}];
+export function withLocalVenues(catalog){
+ if(!catalog||!Array.isArray(catalog.projects)||!Array.isArray(catalog.venues))return catalog;
+ const extra=LOCAL_VENUES.filter(v=>catalog.projects.some(p=>p&&p.id===v.project_id)&&!catalog.venues.some(x=>x&&x.id===v.id));
+ return extra.length?{...catalog,venues:[...catalog.venues,...extra.map(v=>({...v}))]}:catalog;
+}
 export class ProjectClient {
  constructor({storage,fetchImpl=(...args)=>globalThis.fetch(...args)}={}){this.storage=storage;this.fetchImpl=fetchImpl;this.access=null;this.expired=false;try{const value=JSON.parse(storage?.getItem(KEY)||'null');if(validAccess(value))this.access=value;else{this.expired=!!value;storage?.removeItem(KEY);}}catch{}}
  accept(data){if(!validAccess(data))throw Error('Invalid AdmiraNext access');this.access={token:data.token,expires_at:data.expires_at};try{this.storage?.setItem(KEY,JSON.stringify(this.access));}catch{}}
  clear(){this.access=null;try{this.storage?.removeItem(KEY);}catch{}}
- async demos(){const r=await this.fetchImpl(CENTRAL+'/api/xpace/demos',{credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('AdmiraNext unavailable');return r.json();}
- async context(){if(!validAccess(this.access)){this.clear();throw Error('SESSION_EXPIRED');}const r=await this.fetchImpl(CENTRAL+'/api/xpace/context',{headers:{Authorization:'Bearer '+this.access.token},credentials:'omit',cache:'no-store'});if(r.status===401){this.clear();throw Error('SESSION_EXPIRED');}if(!r.ok)throw Error('CENTRAL_UNAVAILABLE');return r.json();}
+ async demos(){const r=await this.fetchImpl(CENTRAL+'/api/xpace/demos',{credentials:'omit',cache:'no-store'});if(!r.ok)throw Error('AdmiraNext unavailable');return withLocalVenues(await r.json());}
+ async context(){if(!validAccess(this.access)){this.clear();throw Error('SESSION_EXPIRED');}const r=await this.fetchImpl(CENTRAL+'/api/xpace/context',{headers:{Authorization:'Bearer '+this.access.token},credentials:'omit',cache:'no-store'});if(r.status===401){this.clear();throw Error('SESSION_EXPIRED');}if(!r.ok)throw Error('CENTRAL_UNAVAILABLE');return withLocalVenues(await r.json());}
  async disconnect(){const old=this.access;this.clear();if(old)await this.fetchImpl(CENTRAL+'/api/xpace/connect',{method:'DELETE',headers:{Authorization:'Bearer '+old.token},credentials:'omit'}).catch(()=>{});}
 }
 // AdmiraXperience (Carlos, 23/24-oct-2026): GarageXperience · Santa Rosa 4 es /xpacios/garagexperience/, SpaceXperience ·
